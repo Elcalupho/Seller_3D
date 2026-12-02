@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SELLER 3D — Simulador de Ventas OPPO</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --ink: #16202a;
+      --muted: #5c6b7a;
+      --accent: #0b6efd;
+      --accent-soft: #e7f0ff;
+      --border: #dce3ec;
+      --ok: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    #scene-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .info-card {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      max-width: 420px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .info-card strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--muted);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink);
+      background: #f8fafc;
+    }
+
+    .log {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      max-height: 130px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .status-ok {
+      color: var(--ok);
+      font-weight: 700;
+    }
+  </style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div id="scene-wrap">
+    <div class="hud-top">
+      <div class="hud-group">
+        <span class="pill">SELLER 3D · Piso OPPO</span>
+        <span class="pill" id="stats-pill">Cuotas: 0 · Escena guardada</span>
+      </div>
+      <div class="hud-group">
+        <button class="btn" id="btn-reset-cam" title="Centrar vista">Vista</button>
+        <button class="btn" id="btn-sim-sale" title="Registrar venta de prueba">+ Venta OPPO</button>
+        <button class="btn primary" id="btn-cloud" title="Google Drive">☁️ Drive</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="info-card" id="selection-card">
+        <strong>Mesa central OPPO</strong>
+        Toca cualquier mueble o equipo en 3D para inspeccionarlo. Arrastra para rotar y pellizca o usa rueda para acercar.
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cloud-modal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>☁️ Sincronización Google Drive</h2>
+        <button class="btn" id="btn-close-cloud">✕</button>
+      </div>
+
+      <div class="field">
+        <label>Google OAuth Client ID</label>
+        <div class="row">
+          <input type="text" id="client-id-input" value="1016604482567-o1e42l1fpa98a7ce86li6aksufv2dcph.apps.googleusercontent.com" />
+          <button class="btn" id="btn-save-client">Guardar</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Origen web actual (agrégalo en Google Cloud Console)</label>
+        <div class="row">
+          <input type="text" id="origin-input" readonly />
+          <button class="btn" id="btn-copy-origin">Copiar</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="row" style="flex-wrap: wrap;">
+          <button class="btn primary" id="btn-auth-drive">Iniciar sesión Drive</button>
+          <button class="btn" id="btn-upload-drive">⬆️ Subir escena</button>
+          <button class="btn" id="btn-download-drive">⬇️ Bajar escena</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Estado y registro</label>
+        <div class="log" id="cloud-log">[Listo] Configura tu origen fijo en Google Cloud y conecta con Drive.</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.165.0/build/three.module.js';
+    import { OrbitControls } from 'https://unpkg.com/three@0.165.0/examples/jsm/controls/OrbitControls.js';
+
+    const DEFAULT_CLIENT_ID = '1016604482567-o1e42l1fpa98a7ce86li6aksufv2dcph.apps.googleusercontent.com';
+    const STORAGE_KEY = 'seller3d_state_v1';
+    const CLIENT_STORAGE_KEY = 'seller3d_client_id';
+    const DRIVE_FILE_NAME = 'seller3d_save.json';
+
+    const state = loadLocalState();
+    let accessToken = null;
+    let tokenClient = null;
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        salesCount: 0,
+        updatedAt: new Date().toISOString(),
+        notes: 'Distribución base SELLER 3D'
+      };
+    }
+
+    function saveLocalState() {
+      state.updatedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+      updateHud();
+    }
+
+    function updateHud() {
+      document.getElementById('stats-pill').textContent = `Ventas hoy: ${state.salesCount} · Local OK`;
+    }
+
+    function logCloud(msg) {
+      const el = document.getElementById('cloud-log');
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      el.textContent += `\n[${time}] ${msg}`;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    // Escena 3D
+    const wrap = document.getElementById('scene-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe6ecf5);
+
+    const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 120);
+    const defaultCamPos = new THREE.Vector3(0, 13.5, 15.5);
+    const defaultTarget = new THREE.Vector3(0, 0.6, -0.5);
+    camera.position.copy(defaultCamPos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight, true);
+    renderer.shadowMap.enabled = true;
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(defaultTarget);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2 - 0.06;
+    controls.minDistance = 5;
+    controls.maxDistance = 30;
+    controls.update();
+
+    // Luces
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.15));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    dirLight.position.set(8, 16, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    scene.add(dirLight);
+
+    // Piso y muros perimetrales
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0xd8c3a5, roughness: 0.85 });
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.4, 16), floorMat);
+    floor.position.set(0, -0.2, 0);
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 });
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(20, 3.2, 0.3), wallMat);
+    backWall.position.set(0, 1.6, -8);
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, 16), wallMat);
+    leftWall.position.set(-10, 1.6, 0);
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, 16), wallMat);
+    rightWall.position.set(10, 1.6, 0);
+    scene.add(rightWall);
+
+    const interactiveObjects = [];
+    const selectionCard = document.getElementById('selection-card');
+
+    function makeLabelSprite(text, bg = '#16202a', fg = '#ffffff') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 240, 48, 14);
+      ctx.fill();
+      ctx.fillStyle = fg;
+      ctx.font = 'bold 24px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 33);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.2, 0.55, 1);
+      return sprite;
+    }
+
+    function registerSelectable(obj, title, desc) {
+      obj.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.selectInfo = { title, desc };
+          interactiveObjects.push(child);
+        }
+      });
+    }
+
+    // Letrero principal OPPO en muro de fondo
+    const oppoSign = makeLabelSprite('OPPO', '#0b6efd', '#ffffff');
+    oppoSign.scale.set(3.4, 0.85, 1);
+    oppoSign.position.set(0, 2.25, -7.75);
+    scene.add(oppoSign);
+
+    // 5 escritorios en arco + ejecutivos sentados detrás
+    const deskSpots = [
+      { x: -4.2, z: -5.2, rotY: 0, label: 'ESC. 1', exec: 'Carlos', shirt: 0x2563eb },
+      { x: 0,    z: -5.6, rotY: 0, label: 'ESC. 2', exec: 'Sofía',  shirt: 0x0d9488 },
+      { x: 4.2,  z: -5.2, rotY: 0, label: 'ESC. 3', exec: 'Miguel', shirt: 0x4f46e5 },
+      { x: 7.4,  z: -2.2, rotY: -Math.PI / 2, label: 'ESC. 4', exec: 'Valeria', shirt: 0xd97706 },
+      { x: 7.4,  z: 1.6,  rotY: -Math.PI / 2, label: 'ESC. 5', exec: 'Mateo',  shirt: 0x334155 }
+    ];
+
+    const deskTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.7 });
+
+    deskSpots.forEach((spot) => {
+      const group = new THREE.Group();
+      group.position.set(spot.x, 0, spot.z);
+      group.rotation.y = spot.rotY;
+
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 1.0), deskTopMat);
+      top.position.set(0, 0.85, 0);
+      top.castShadow = true;
+      top.receiveShadow = true;
+      group.add(top);
+
+      for (const lx of [-0.9, 0.9]) {
+        for (const lz of [-0.4, 0.4]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.1), legMat);
+          leg.position.set(lx, 0.4, lz);
+          leg.castShadow = true;
+          group.add(leg);
+        }
+      }
+
+      // Ejecutivo sentado detrás del escritorio (-z local)
+      const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 0.65), legMat);
+      chairSeat.position.set(0, 0.52, -0.78);
+      group.add(chairSeat);
+
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.72, 0.36),
+        new THREE.MeshStandardMaterial({ color: spot.shirt, roughness: 0.65 })
+      );
+      torso.position.set(0, 0.95, -0.78);
+      torso.castShadow = true;
+      group.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), skinMat);
+      head.position.set(0, 1.54, -0.78);
+      head.castShadow = true;
+      group.add(head);
+
+      const badge = makeLabelSprite(`${spot.label} · ${spot.exec}`, '#1e293b', '#ffffff');
+      badge.scale.set(1.85, 0.46, 1);
+      badge.position.set(0, 2.02, -0.55);
+      group.add(badge);
+
+      scene.add(group);
+      registerSelectable(group, `${spot.label} — ${spot.exec}`, 'Escritorio ejecutivo de atención y cierre.');
+    });
+
+    // Mesa central OPPO con 4 modelos en exhibición
+    const oppoTable = new THREE.Group();
+    oppoTable.position.set(0.4, 0, 0.4);
+    const oppoBase = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.9, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 })
+    );
+    oppoBase.position.y = 0.45;
+    oppoBase.castShadow = true;
+    oppoBase.receiveShadow = true;
+    oppoTable.add(oppoBase);
+
+    const oppoStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(3.42, 0.14, 1.42),
+      new THREE.MeshStandardMaterial({ color: 0x0b6efd, roughness: 0.4 })
+    );
+    oppoStrip.position.y = 0.85;
+    oppoTable.add(oppoStrip);
+
+    const oppoModels = ['Reno 16 5G', 'Reno 16 F 5G', 'A6t', 'Find X10'];
+    const phoneMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.3 });
+    oppoModels.forEach((modelName, idx) => {
+      const px = -1.2 + idx * 0.8;
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.22), legMat);
+      stand.position.set(px, 0.93, 0);
+      oppoTable.add(stand);
+
+      const phone = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.03), phoneMat);
+      phone.position.set(px, 1.12, 0.02);
+      phone.rotation.x = -0.35;
+      phone.castShadow = true;
+      oppoTable.add(phone);
+
+      const pTag = makeLabelSprite(modelName, '#0b6efd', '#ffffff');
+      pTag.scale.set(1.15, 0.3, 1);
+      pTag.position.set(px, 1.46, 0);
+      oppoTable.add(pTag);
+    });
+
+    scene.add(oppoTable);
+    registerSelectable(oppoTable, 'Isla Central OPPO', 'Modelos en exhibición: Reno 16 5G, Reno 16 F 5G, A6t y Find X10.');
+
+    // Módulos secundarios Honor y Xiaomi con letrero elevado separado de los equipos
+    function createBrandModule({ x, z, brand, colorHex, desc }) {
+      const mod = new THREE.Group();
+      mod.position.set(x, 0, z);
+
+      const cabinet = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.95, 2.4),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })
+      );
+      cabinet.position.y = 0.475;
+      cabinet.castShadow = true;
+      cabinet.receiveShadow = true;
+      mod.add(cabinet);
+
+      for (let i = 0; i < 3; i++) {
+        const pz = -0.75 + i * 0.75;
+        const phone = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.32, 0.17), phoneMat);
+        phone.position.set(0.35, 1.12, pz);
+        phone.rotation.z = 0.35;
+        phone.castShadow = true;
+        mod.add(phone);
+      }
+
+      // Poste delgado para separar el letrero y evitar encimarse a los equipos
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 10), legMat);
+      pole.position.set(-0.35, 1.4, -0.95);
+      mod.add(pole);
+
+      const header = makeLabelSprite(brand, colorHex, '#ffffff');
+      header.scale.set(1.75, 0.44, 1);
+      header.position.set(-0.35, 2.02, -0.95);
+      mod.add(header);
+
+      scene.add(mod);
+      registerSelectable(mod, `Módulo ${brand}`, desc);
+    }
+
+    createBrandModule({
+      x: -7.2,
+      z: -2.4,
+      brand: 'HONOR',
+      colorHex: '#1d4ed8',
+      desc: 'Exhibidor secundario Honor con 3 equipos demo y letrero elevado.'
+    });
+
+    createBrandModule({
+      x: -7.2,
+      z: 1.4,
+      brand: 'XIAOMI',
+      colorHex: '#ea580c',
+      desc: 'Exhibidor secundario Xiaomi con 3 equipos demo y letrero elevado.'
+    });
+
+    // Vitrina de accesorios al frente con artículos en exhibición
+    const vitrine = new THREE.Group();
+    vitrine.position.set(3.8, 0, 4.4);
+    const glassBox = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 1.05, 0.9),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.1 })
+    );
+    glassBox.position.y = 0.525;
+    glassBox.castShadow = true;
+    vitrine.add(glassBox);
+
+    const accColors = [0x0ea5e9, 0x10b981, 0xf59e0b, 0x6366f1];
+    accColors.forEach((col, i) => {
+      const item = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.22, 0.28),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 })
+      );
+      item.position.set(-0.9 + i * 0.6, 1.16, 0);
+      item.castShadow = true;
+      vitrine.add(item);
+    });
+
+    const accLabel = makeLabelSprite('ACCESORIOS', '#334155', '#ffffff');
+    accLabel.scale.set(1.8, 0.44, 1);
+    accLabel.position.set(0, 1.72, 0);
+    vitrine.add(accLabel);
+
+    scene.add(vitrine);
+    registerSelectable(vitrine, 'Vitrina de Accesorios', 'Audífonos, cargadores SUPERVOOC, smartwatches y fundas.');
+
+    // Raycast para tocar elementos en móvil y PC
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      if (dist > 6) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length > 0 && hits[0].object.userData.selectInfo) {
+        const info = hits[0].object.userData.selectInfo;
+        selectionCard.innerHTML = `<strong>${info.title}</strong>${info.desc}`;
+      }
+    });
+
+    // ResizeObserver para evitar desfasajes al rotar pantalla
+    const resizeObserver = new ResizeObserver(() => {
+      const w = wrap.clientWidth || window.innerWidth;
+      const h = wrap.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, true);
+    });
+    resizeObserver.observe(wrap);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Controles HUD
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      camera.position.copy(defaultCamPos);
+      controls.target.copy(defaultTarget);
+      controls.update();
+    });
+
+    document.getElementById('btn-sim-sale').addEventListener('click', () => {
+      state.salesCount += 1;
+      saveLocalState();
+      selectionCard.innerHTML = `<strong>Venta registrada (#${state.salesCount})</strong>Guardada localmente. Abre ☁️ Drive para respaldar en la nube.`;
+    });
+
+    // Modal Google Drive
+    const modal = document.getElementById('cloud-modal');
+    const clientInput = document.getElementById('client-id-input');
+    const originInput = document.getElementById('origin-input');
+
+    const savedClient = localStorage.getItem(CLIENT_STORAGE_KEY);
+    if (savedClient) clientInput.value = savedClient;
+
+    document.getElementById('btn-cloud').addEventListener('click', () => {
+      originInput.value = window.location.origin;
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    });
+
+    document.getElementById('btn-close-cloud').addEventListener('click', () => {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    });
+
+    document.getElementById('btn-save-client').addEventListener('click', () => {
+      const val = (clientInput.value || DEFAULT_CLIENT_ID).trim();
+      localStorage.setItem(CLIENT_STORAGE_KEY, val);
+      logCloud(`Client ID guardado: ${val.slice(0, 24)}...`);
+    });
+
+    document.getElementById('btn-copy-origin').addEventListener('click', async () => {
+      const txt = originInput.value || window.location.origin;
+      try {
+        await navigator.clipboard.writeText(txt);
+        logCloud(`Origen copiado: ${txt}`);
+      } catch (_) {
+        originInput.select();
+        document.execCommand('copy');
+        logCloud(`Origen seleccionado/copiado: ${txt}`);
+      }
+    });
+
+    function ensureTokenClient() {
+      const cid = (clientInput.value || DEFAULT_CLIENT_ID).trim();
+      if (!window.google?.accounts?.oauth2) {
+        logCloud('Aún cargando librería de Google Identity Services...');
+        return null;
+      }
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: cid,
+        scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: (resp) => {
+          if (resp.error) {
+            logCloud(`Error OAuth: ${resp.error}`);
+            return;
+          }
+          accessToken = resp.access_token;
+          logCloud('Sesión iniciada con Google Drive.');
+        }
+      });
+      return tokenClient;
+    }
+
+    document.getElementById('btn-auth-drive').addEventListener('click', () => {
+      const tc = ensureTokenClient();
+      if (tc) tc.requestAccessToken({ prompt: 'consent' });
+    });
+
+    async function findDriveFile() {
+      const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (!res.ok) throw new Error(`Error buscando archivo (${res.status})`);
+      const data = await res.json();
+      return data.files?.[0] || null;
+    }
+
+    document.getElementById('btn-upload-drive').addEventListener('click', async () => {
+      if (!accessToken) {
+        logCloud('Primero inicia sesión con Google Drive.');
+        return;
+      }
+      try {
+        logCloud('Subiendo escena a Google Drive...');
+        const existing = await findDriveFile();
+        const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
+        const bodyContent = JSON.stringify(state, null, 2);
+
+        const boundary = 'seller3d_boundary';
+        const multipartBody =
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\nContent-Type: application/json\r\n\r\n${bodyContent}\r\n--${boundary}--`;
+
+        const url = existing
+          ? `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=multipart`
+          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+        const method = existing ? 'PATCH' : 'POST';
+
+        const res = await fetch(url, {
+          method,
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body: multipartBody
+        });
+        if (!res.ok) throw new Error(`Fallo al subir (${res.status})`);
+        logCloud(`Escena guardada en Drive (${DRIVE_FILE_NAME}).`);
+      } catch (err) {
+        logCloud(err.message);
+      }
+    });
+
+    document.getElementById('btn-download-drive').addEventListener('click', async () => {
+      if (!accessToken) {
+        logCloud('Primero inicia sesión con Google Drive.');
+        return;
+      }
+      try {
+        logCloud('Buscando escena en Google Drive...');
+        const file = await findDriveFile();
+        if (!file) {
+          logCloud('No existe respaldo previo en Drive todavía.');
+          return;
+        }
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!res.ok) throw new Error(`Fallo al descargar (${res.status})`);
+        const remoteState = await res.json();
+        Object.assign(state, remoteState);
+        saveLocalState();
+        logCloud('Escena descargada y aplicada correctamente.');
+      } catch (err) {
+        logCloud(err.message);
+      }
+    });
+
+    updateHud();
+  </script>
+</body>
+</html>
